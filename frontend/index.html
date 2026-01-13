@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Content Safety Analyzer</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    h1 { color: #333; }
+    input[type="text"] { width: 60%; padding: 10px; font-size: 16px; }
+    button { padding: 10px 20px; font-size: 16px; margin-left: 10px; cursor: pointer; }
+    .result { margin-top: 30px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; max-width: 800px; }
+    .SAFE { color: green; font-weight: bold; }
+    .REVIEW { color: orange; font-weight: bold; }
+    .UNSAFE { color: red; font-weight: bold; }
+    pre { background: #f7f7f7; padding: 10px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+<h1>Content Safety Analyzer</h1>
+<input type="text" id="urlInput" placeholder="Paste article URL here..." />
+<button id="analyzeBtn">Analyze</button>
+
+<div class="result" id="result" style="display:none;">
+  <p><strong>Score:</strong> <span id="score"></span></p>
+  <p><strong>Label:</strong> <span id="label"></span></p>
+  <p><strong>Message:</strong> <span id="message"></span></p>
+  <p><strong>Word Count:</strong> <span id="wordCount"></span></p>
+  <p><strong>Summary:</strong></p>
+  <pre id="summary"></pre>
+  <p><strong>Suggestions:</strong></p>
+  <pre id="suggestions"></pre>
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000/analyze"; // Backend URL
+
+document.getElementById("analyzeBtn").addEventListener("click", async () => {
+    const url = document.getElementById("urlInput").value.trim();
+    if (!url) {
+        alert("Please enter a URL");
+        return;
+    }
+
+    const resultDiv = document.getElementById("result");
+    resultDiv.style.display = "none"; // hide old result
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url })
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            alert("Error: " + error.detail);
+            return;
+        }
+
+        const data = await response.json();
+
+        document.getElementById("score").textContent = data.score;
+        const labelEl = document.getElementById("label");
+        labelEl.textContent = data.label;
+        labelEl.className = data.label; // color code SAFE/REVIEW/UNSAFE
+        document.getElementById("message").textContent = data.message;
+        document.getElementById("wordCount").textContent = data.word_count;
+        document.getElementById("summary").textContent = data.summary;
+        document.getElementById("suggestions").textContent = data.suggestions;
+
+        resultDiv.style.display = "block"; // show result
+    } catch (err) {
+        alert("Failed to connect to API. Make sure backend is running on http://127.0.0.1:8000");
+        console.error(err);
+    }
+});
+</script>
+
+</body>
+</html>
